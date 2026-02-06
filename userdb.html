@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>User Dashboard</title>
+
+<!-- Bootstrap CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{ background:#001f3f; }
+.card{ background:#ffffff; }
+.header-bar{ display:flex; align-items:center; justify-content:space-between; }
+.logo{ height:55px; }
+.back-btn{ background:navy; color:white; border:none; padding:6px 14px; border-radius:6px; }
+.back-btn:hover{ background:#001f4d; }
+</style>
+
+</head>
+
+<body>
+<div class="container py-4">
+
+<!-- HEADER -->
+<div class="card p-3 shadow mb-4">
+  <div class="header-bar">
+    <img src="inventory.png" class="logo">
+    <h3 class="mb-0 text-center flex-grow-1">IEPB IT INVENTORY - USER</h3>
+    <button class="back-btn" onclick="window.location='login.html'">Back</button>
+  </div>
+</div>
+
+<!-- FORM -->
+<div class="card p-4 shadow mb-4">
+<h5 class="mb-3">Register Item</h5>
+<div class="row g-3">
+<div class="col-md-4"><input id="idnumber" class="form-control" placeholder="ID Number"></div>
+<div class="col-md-4"><input id="brand" class="form-control" placeholder="Brand"></div>
+<div class="col-md-4"><input id="type" class="form-control" placeholder="Type"></div>
+<div class="col-md-4"><input id="model" class="form-control" placeholder="Model"></div>
+<div class="col-md-4"><input id="servicetag" class="form-control" placeholder="Service Tag"></div>
+<div class="col-md-4">
+<select id="status" class="form-select">
+  <option value="">Select Status</option>
+  <option value="Available">Available</option>
+  <option value="Not Available">Not Available</option>
+</select>
+</div>
+</div>
+<button id="saveBtn" onclick="addItem()" class="btn btn-primary mt-3">Add Item</button>
+</div>
+
+<!-- SEARCH -->
+<div class="card p-3 shadow mb-3">
+<input id="search" class="form-control" placeholder="Search..." onkeyup="searchItem()">
+</div>
+
+<!-- TABLE -->
+<div class="card p-3 shadow">
+<div class="table-responsive">
+<table class="table table-bordered table-striped mb-0">
+<thead class="table-dark">
+<tr>
+<th>ID</th>
+<th>Register Date</th>
+<th>Brand</th>
+<th>Type</th>
+<th>Model</th>
+<th>Service Tag</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDkeI-Ulx7i7l2VXX4Aktx9Ri58HjzNKmY",
+  authDomain: "iepb-it-inventory-20f6d.firebaseapp.com",
+  projectId: "iepb-it-inventory-20f6d",
+  storageBucket: "iepb-it-inventory-20f6d.firebasestorage.app",
+  messagingSenderId: "600952629526",
+  appId: "1:600952629526:web:2e8c346bc9cb1e24eec837"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const idnumber = document.getElementById("idnumber");
+const brand = document.getElementById("brand");
+const type = document.getElementById("type");
+const model = document.getElementById("model");
+const servicetag = document.getElementById("servicetag");
+const status = document.getElementById("status");
+const table = document.getElementById("table");
+const search = document.getElementById("search");
+const saveBtn = document.getElementById("saveBtn");
+
+window.addItem = async function(){
+  if(idnumber.value==""){ alert("Please fill ID Number"); return; }
+  await addDoc(collection(db,"items"),{
+    IDNumber:idnumber.value,
+    RegisterDate:new Date(),
+    Brand:brand.value,
+    Type:type.value,
+    Model:model.value,
+    ServiceTag:servicetag.value,
+    Status:status.value
+  });
+  clearForm();
+  alert("Item Added!");
+  loadItems();
+}
+
+async function loadItems(){
+ table.innerHTML="";
+ const snap = await getDocs(collection(db,"items"));
+ let items=[];
+ snap.forEach(docs=>{ items.push({id:docs.id, ...docs.data()}); });
+ items.sort((a,b)=> a.IDNumber.localeCompare(b.IDNumber));
+
+ items.forEach(d=>{
+  let date="";
+  if(d.RegisterDate){
+    const dt = new Date(d.RegisterDate.seconds*1000);
+    const day = String(dt.getDate()).padStart(2,"0");
+    const month = String(dt.getMonth()+1).padStart(2,"0");
+    const year = dt.getFullYear();
+    date = `${day}/${month}/${year}`;
+  }
+
+  table.innerHTML += `
+  <tr>
+   <td>${d.IDNumber}</td>
+   <td>${date}</td>
+   <td>${d.Brand}</td>
+   <td>${d.Type}</td>
+   <td>${d.Model}</td>
+   <td>${d.ServiceTag}</td>
+   <td>${d.Status}</td>
+  </tr>
+  `;
+ });
+}
+
+function clearForm(){
+ idnumber.value=""; brand.value=""; type.value=""; model.value=""; servicetag.value=""; status.value="";
+}
+
+window.searchItem=function(){
+ let v=search.value.toLowerCase();
+ document.querySelectorAll("#table tr").forEach(row=>{
+  row.style.display=row.innerText.toLowerCase().includes(v)?"":"none";
+ });
+}
+
+loadItems();
+</script>
+
+</body>
+</html>
